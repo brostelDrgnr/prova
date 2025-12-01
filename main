@@ -1,0 +1,472 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  CheckCircle, 
+  Circle, 
+  Calendar, 
+  Activity, 
+  Stethoscope, 
+  Brain, 
+  Zap, 
+  Heart, 
+  Droplet, 
+  Wind, 
+  Thermometer,
+  ShieldAlert,
+  ChevronDown,
+  ChevronUp,
+  Award
+} from 'lucide-react';
+
+// --- DADOS DO CRONOGRAMA ---
+const scheduleData = [
+  {
+    id: 'phase1',
+    title: 'Fase 1: "Tiro Curto"',
+    subtitle: 'Protocolos Rápidos e Diretos',
+    description: 'Foco: Decorar fluxogramas. Estes temas garantem pontos fáceis e rápidos.',
+    color: 'from-amber-500 to-orange-600',
+    borderColor: 'border-orange-500',
+    bgLight: 'bg-orange-500/10',
+    icon: <Zap className="w-6 h-6" />,
+    days: [
+      {
+        id: 'd1',
+        date: '02/12',
+        weekday: 'Terça',
+        theme: 'Respiratório Agudo vs. Crônico',
+        icon: <Wind />,
+        emergency: {
+          title: 'Asma (Crise)',
+          focus: 'O "passo a passo" da sala de emergência (O2 + Beta-2 curta + Corticoide sistêmico + Brometo de Ipratrópio).'
+        },
+        clinic: {
+          title: 'Pneumonias (PAC)',
+          focus: 'Escore CURB-65 (decidir internação) e escolha do antibiótico (Amoxicilina/Clavulanato vs Azitromicina).'
+        }
+      },
+      {
+        id: 'd2',
+        date: '03/12',
+        weekday: 'Quarta',
+        theme: 'Infecções Protocolares',
+        icon: <Thermometer />,
+        emergency: {
+          title: 'Dengue',
+          focus: 'Classificação (A, B, C, D) e a hidratação vigorosa dos grupos C e D.'
+        },
+        clinic: {
+          title: 'Infecção do Trato Urinário (ITU)',
+          focus: 'Diferenciar Cistite de Pielonefrite e tratamento ambulatorial vs internação.'
+        }
+      },
+      {
+        id: 'd3',
+        date: '04/12',
+        weekday: 'Quinta',
+        theme: 'Pressão e Bomba de Sódio',
+        icon: <Activity />,
+        emergency: {
+          title: 'Emergências Hipertensivas',
+          focus: 'Diferenciar Urgência (medicação oral) de Emergência (nitroprussiato na veia) e os alvos de PA.'
+        },
+        clinic: {
+          title: 'Distúrbios Eletrolíticos',
+          focus: 'Hipercalemia (proteção cardíaca com gluconato de cálcio) e Hiponatremia (velocidade de correção).'
+        }
+      },
+      {
+        id: 'd4',
+        date: '05/12',
+        weekday: 'Sexta',
+        theme: 'O Metabolismo Descompensado',
+        icon: <Droplet />,
+        emergency: {
+          title: 'Intoxicações Exógenas',
+          focus: 'Carvão ativado, lavagem gástrica e antídotos comuns (ex: atropina para "chumbinho").'
+        },
+        clinic: {
+          title: 'Cetoacidose Diabética (CAD) / Estado Hiperosmolar',
+          focus: 'Os critérios diagnósticos (pH, Glicemia, Cetonúria) e o manejo do potássio antes da insulina.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'phase2',
+    title: 'Fase 2: "Alta Complexidade"',
+    subtitle: 'Os Gigantes da Medicina',
+    description: 'Foco: Temas longos, com múltiplas variáveis e vitais para a prova teórica e prática.',
+    color: 'from-blue-600 to-indigo-700',
+    borderColor: 'border-indigo-500',
+    bgLight: 'bg-indigo-500/10',
+    icon: <Brain className="w-6 h-6" />,
+    days: [
+      {
+        id: 'd5',
+        date: '06/12',
+        weekday: 'Sábado',
+        theme: 'Neurovascular',
+        icon: <Brain />,
+        emergency: {
+          title: 'AVC Isquêmico',
+          focus: 'Oximetria, Controle de Glicemia, Delta T (4.5h) e contraindicações da trombólise.'
+        },
+        clinic: {
+          title: 'Fibrilação Atrial',
+          focus: 'Score CHA2DS2-VASc (anticoagulação) e controle de frequência vs ritmo.'
+        }
+      },
+      {
+        id: 'd6',
+        date: '07/12',
+        weekday: 'Domingo',
+        theme: 'A Infecção Sistêmica',
+        icon: <ShieldAlert />,
+        emergency: {
+          title: 'Sepse e Choque Séptico',
+          focus: 'O "Bundle da primeira hora" (Lactato, Culturas, Antibiótico, Cristalóide 30ml/kg).'
+        },
+        clinic: {
+          title: 'Meningites / Erisipela e Celulite',
+          focus: 'Sinais meníngeos (Brudzinski/Kernig) e diferenciar Erisipela (superficial) de Celulite (profunda).'
+        }
+      },
+      {
+        id: 'd7',
+        date: '08/12',
+        weekday: 'Segunda',
+        theme: 'O Coração em Risco',
+        icon: <Heart />,
+        emergency: {
+          title: 'Síndrome Coronariana Aguda (SCA)',
+          focus: 'Reconhecer supra de ST no ECG e a terapia anti-isquêmica (Dupla antiagregação).'
+        },
+        clinic: {
+          title: 'Insuficiência Cardíaca (ICFER/ICFEP)',
+          focus: 'As 4 drogas que mudam mortalidade (IECA/BRA, Beta-bloq, Espironolactona, iSGLT2).'
+        }
+      },
+      {
+        id: 'd8',
+        date: '09/12',
+        weekday: 'Terça',
+        theme: 'Fígado e Sangue',
+        icon: <Activity />,
+        emergency: {
+          title: 'Hemorragia Digestiva Alta/Baixa',
+          focus: 'Estabilização hemodinâmica antes da endoscopia e uso de Terlipressina/Octreotide.'
+        },
+        clinic: {
+          title: 'Cirrose e Descompensações',
+          focus: 'Encefalopatia Hepática (Lactulona) e Peritonite Bacteriana Espontânea (PBE).'
+        }
+      },
+      {
+        id: 'd9',
+        date: '10/12',
+        weekday: 'Quarta',
+        theme: 'Pulmão Crítico',
+        icon: <Wind />,
+        emergency: {
+          title: 'Insuficiência Respiratória / Pneumotórax',
+          focus: 'Diferença de Hipoxêmica vs Hipercápnica e local de drenagem do pneumotórax.'
+        },
+        clinic: {
+          title: 'DPOC',
+          focus: 'Tratamento de manutenção (LABA/LAMA) vs Exacerbação (Antibiótico + Corticoide).'
+        }
+      },
+      {
+        id: 'd10',
+        date: '11/12',
+        weekday: 'Quinta',
+        theme: 'Trauma e Rim',
+        icon: <ShieldAlert />,
+        emergency: {
+          title: 'Atendimento ao Politraumatizado / TCE',
+          focus: 'A sequência rígida do ABCDE e cálculo de Glasgow.'
+        },
+        clinic: {
+          title: 'Injúria Renal Aguda (IRA) e DRC',
+          focus: 'Indicações de diálise de urgência (Hipercalemia refratária, Acidose, Sobrecarga de volume).'
+        }
+      }
+    ]
+  },
+  {
+    id: 'phase3',
+    title: 'Fase 3: Reta Final',
+    subtitle: 'Ética e Suporte de Vida',
+    description: 'Foco: Consolidar algoritmos vitais e preparar o mindset para a prova.',
+    color: 'from-emerald-600 to-teal-700',
+    borderColor: 'border-emerald-500',
+    bgLight: 'bg-emerald-500/10',
+    icon: <Award className="w-6 h-6" />,
+    days: [
+      {
+        id: 'd11',
+        date: '12/12',
+        weekday: 'Sexta',
+        theme: 'Parada e Paliativos',
+        icon: <Heart />,
+        emergency: {
+          title: 'Suporte Avançado de Vida (ACLS)',
+          focus: 'Algoritmo de PCR: Ritmos chocáveis (FV/TV) vs não chocáveis (AESP/Assistolia).'
+        },
+        clinic: {
+          title: 'Cuidados Paliativos',
+          focus: 'Comunicação de más notícias (Protocolo SPIKES) e sedação paliativa.'
+        }
+      },
+      {
+        id: 'd12',
+        date: '13/12',
+        weekday: 'Sábado',
+        theme: 'Diagnóstico de Morte e Revisão Prática',
+        icon: <Activity />,
+        emergency: {
+          title: 'Diagnóstico de Morte Encefálica',
+          focus: 'Critérios clínicos (ausência de reflexos de tronco) e teste de apneia.'
+        },
+        clinic: {
+          title: 'Revisão Geral',
+          focus: 'Repassar doses de Intubação e Drogas Vasoativas.'
+        }
+      },
+      {
+        id: 'd13',
+        date: '14/12',
+        weekday: 'Domingo',
+        theme: 'Descanso Ativo',
+        icon: <Stethoscope />,
+        emergency: {
+          title: 'Revisão Leve',
+          focus: 'Visualização passiva dos algoritmos principais.'
+        },
+        clinic: {
+          title: 'Descanso Mental',
+          focus: 'Higiene do sono e preparação psicológica para o dia D.'
+        }
+      }
+    ]
+  }
+];
+
+// --- COMPONENTES ---
+
+const ProgressBar = ({ progress }) => (
+  <div className="fixed top-0 left-0 w-full h-2 bg-slate-800 z-50">
+    <div 
+      className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-500"
+      style={{ width: `${progress}%` }}
+    />
+  </div>
+);
+
+const DayCard = ({ day, isCompleted, onToggle, colorClass, borderColor }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div 
+      className={`mb-4 rounded-xl border border-slate-700/50 bg-slate-800/60 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:border-slate-600 ${isCompleted ? 'opacity-60 grayscale-[0.5]' : 'opacity-100'}`}
+    >
+      <div 
+        className="p-4 cursor-pointer flex items-center justify-between"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <div className="flex items-center gap-4">
+           {/* Date Badge */}
+          <div className={`flex flex-col items-center justify-center w-14 h-14 rounded-lg bg-gradient-to-br ${colorClass} text-white shadow-lg`}>
+            <span className="text-xs font-bold uppercase">{day.weekday.substring(0, 3)}</span>
+            <span className="text-lg font-bold">{day.date.split('/')[0]}</span>
+          </div>
+
+          <div>
+            <h3 className="text-lg font-bold text-slate-100">{day.theme}</h3>
+            <p className="text-slate-400 text-sm flex items-center gap-1">
+              {day.icon} <span className="ml-1">Clique para ver detalhes</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(day.id);
+            }}
+            className={`p-2 rounded-full transition-all ${
+              isCompleted 
+                ? 'text-green-400 hover:text-green-300 bg-green-400/10' 
+                : 'text-slate-500 hover:text-slate-300 bg-slate-700/50'
+            }`}
+          >
+            {isCompleted ? <CheckCircle className="w-6 h-6" /> : <Circle className="w-6 h-6" />}
+          </button>
+          
+          <div className={`text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+            <ChevronDown />
+          </div>
+        </div>
+      </div>
+
+      {/* Expandable Content */}
+      <div 
+        className={`transition-all duration-300 ease-in-out overflow-hidden ${
+          isOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+        }`}
+      >
+        <div className="p-4 pt-0 grid md:grid-cols-2 gap-4 border-t border-slate-700/50 bg-slate-900/30">
+          
+          {/* Emergency Column */}
+          <div className="p-4 rounded-lg bg-slate-800/50 border-l-4 border-red-500">
+            <div className="flex items-center gap-2 mb-2 text-red-400">
+              <ShieldAlert className="w-5 h-5" />
+              <h4 className="font-bold uppercase text-sm tracking-wider">Emergência</h4>
+            </div>
+            <p className="font-semibold text-slate-200 mb-1">{day.emergency.title}</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{day.emergency.focus}</p>
+          </div>
+
+          {/* Clinical Column */}
+          <div className="p-4 rounded-lg bg-slate-800/50 border-l-4 border-blue-500">
+            <div className="flex items-center gap-2 mb-2 text-blue-400">
+              <Stethoscope className="w-5 h-5" />
+              <h4 className="font-bold uppercase text-sm tracking-wider">Clínica</h4>
+            </div>
+            <p className="font-semibold text-slate-200 mb-1">{day.clinic.title}</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{day.clinic.focus}</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default function StudyApp() {
+  const [completedDays, setCompletedDays] = useState([]);
+  
+  // Load from local storage
+  useEffect(() => {
+    const saved = localStorage.getItem('medStudyProgress');
+    if (saved) {
+      setCompletedDays(JSON.parse(saved));
+    }
+  }, []);
+
+  // Save to local storage
+  useEffect(() => {
+    localStorage.setItem('medStudyProgress', JSON.stringify(completedDays));
+  }, [completedDays]);
+
+  const toggleDay = (id) => {
+    if (completedDays.includes(id)) {
+      setCompletedDays(prev => prev.filter(dayId => dayId !== id));
+    } else {
+      setCompletedDays(prev => [...prev, id]);
+    }
+  };
+
+  const calculateProgress = () => {
+    const totalDays = scheduleData.reduce((acc, phase) => acc + phase.days.length, 0);
+    return (completedDays.length / totalDays) * 100;
+  };
+
+  const handleReset = () => {
+    if(confirm('Tem certeza que deseja zerar seu progresso?')) {
+      setCompletedDays([]);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-indigo-500/30">
+      <ProgressBar progress={calculateProgress()} />
+
+      {/* Header Section */}
+      <header className="pt-12 pb-10 px-4 md:px-8 text-center bg-gradient-to-b from-slate-900 to-slate-950 border-b border-slate-800">
+        <div className="max-w-4xl mx-auto">
+          <div className="inline-flex items-center justify-center p-3 mb-4 rounded-full bg-slate-800/50 ring-1 ring-slate-700">
+            <Stethoscope className="w-6 h-6 text-indigo-400 mr-2" />
+            <span className="text-indigo-200 font-semibold tracking-wide text-sm">PROJETO APROVAÇÃO</span>
+          </div>
+          <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-4">
+            Cronograma <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">Reta Final</span>
+          </h1>
+          <p className="text-slate-400 max-w-2xl mx-auto text-lg">
+            13 dias para transformar ansiedade em performance. Foco total nos protocolos e nas questões clássicas de prova.
+          </p>
+          
+          <div className="mt-6 flex justify-center gap-6 text-sm font-medium text-slate-500">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+              <span>Tiro Curto</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-indigo-500"></div>
+              <span>Alta Complexidade</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+              <span>Suporte de Vida</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-3xl mx-auto px-4 py-12 space-y-16">
+        
+        {scheduleData.map((phase) => (
+          <section key={phase.id} className="relative">
+            {/* Phase Header */}
+            <div className={`sticky top-2 z-10 mb-6 p-4 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-800 shadow-xl flex items-center justify-between`}>
+              <div>
+                <h2 className={`text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r ${phase.color}`}>
+                  {phase.title}
+                </h2>
+                <p className="text-sm text-slate-400">{phase.subtitle}</p>
+              </div>
+              <div className={`hidden md:flex p-2 rounded-lg ${phase.bgLight} text-slate-200`}>
+                {phase.icon}
+              </div>
+            </div>
+
+            {/* Phase Description */}
+            <div className="mb-6 px-2 text-slate-400 italic text-sm border-l-2 border-slate-700 pl-4">
+              "{phase.description}"
+            </div>
+
+            {/* Days List */}
+            <div className="space-y-4">
+              {phase.days.map((day) => (
+                <DayCard 
+                  key={day.id} 
+                  day={day} 
+                  isCompleted={completedDays.includes(day.id)}
+                  onToggle={toggleDay}
+                  colorClass={phase.color}
+                  borderColor={phase.borderColor}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+
+      </main>
+
+      {/* Footer */}
+      <footer className="py-10 text-center text-slate-600 text-sm border-t border-slate-900 bg-slate-950">
+        <p className="mb-4">Mantenha o foco. O resultado vem.</p>
+        <div className="flex justify-center gap-4">
+          <button 
+            onClick={handleReset}
+            className="text-xs hover:text-red-400 transition-colors underline"
+          >
+            Resetar Progresso
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
